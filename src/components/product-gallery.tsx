@@ -2,7 +2,15 @@
 import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-export function ProductGallery({ images, name }: { images: string[]; name: string }) {
+export function ProductGallery({
+  images,
+  name,
+  alts,
+}: {
+  images: string[];
+  name: string;
+  alts?: string[];
+}) {
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
   const start = useRef<number | null>(null);
@@ -58,7 +66,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
             <img
               key={images[active]}
               src={images[active]}
-              alt={`${name} — view ${active + 1}`}
+              alt={alts?.[active] || `${name} — view ${active + 1}`}
               draggable={false}
               fetchPriority="high"
             />

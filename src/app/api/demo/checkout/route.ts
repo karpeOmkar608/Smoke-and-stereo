@@ -10,6 +10,8 @@ export async function POST(request: Request) {
   try {
     sameOrigin(request);
     const input = checkoutSchema.parse(await request.json());
+    if (input.paymentMethod !== 'cod')
+      throw new Error('Demo checkout supports cash on delivery only.');
     const lines = validateLines(input.items, demoProducts);
     const subtotal = lines.reduce((sum, line) => sum + line.total, 0);
     // Dry run only: no database, supplier, payment, email, or personal data storage.

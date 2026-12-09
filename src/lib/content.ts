@@ -2,6 +2,13 @@ import 'server-only';
 import { configured, serviceClient } from './supabase/server';
 export type SiteContent = {
   announcement: string;
+  headerLinks: string;
+  footerLinks: string;
+  faqCopy: string;
+  cancellationPolicy: string;
+  sizeGuide: string;
+  manifesto: string;
+  hideNewsletter: string;
   heroTitle: string;
   heroCopy: string;
   heroImage: string;
@@ -21,6 +28,13 @@ export type SiteContent = {
   upcomingDropCopy: string;
 };
 export const defaults: SiteContent = {
+  headerLinks: '',
+  footerLinks: '',
+  faqCopy: '',
+  cancellationPolicy: '',
+  sizeGuide: '',
+  manifesto: '',
+  hideNewsletter: '',
   announcement: 'INDEPENDENT CULTURE. UNCOMPROMISED EXPRESSION.',
   heroTitle: 'BUILT FROM CULTURE.',
   heroCopy: 'Desi Hip-Hop. Street culture. A different frequency.',

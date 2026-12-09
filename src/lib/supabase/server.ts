@@ -34,12 +34,33 @@ export function serviceClient() {
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
 }
-export async function requireAdmin() {
+export type AdminRole = 'super_admin' | 'store_manager' | 'order_manager' | 'content_manager';
+export type AdminArea = 'catalogue' | 'orders' | 'content' | 'settings' | 'users' | 'marketing';
+const permissions: Record<AdminRole, readonly AdminArea[]> = {
+  super_admin: ['catalogue', 'orders', 'content', 'settings', 'users', 'marketing'],
+  store_manager: ['catalogue', 'orders', 'content', 'settings', 'marketing'],
+  order_manager: ['orders'],
+  content_manager: ['content', 'marketing'],
+};
+export async function requireAdmin(area?: AdminArea) {
   const db = await sessionClient();
   const {
     data: { user },
   } = await db.auth.getUser();
-  if (!user || user.app_metadata?.role !== 'admin')
+  if (!user) throw new Error('Administrator access required');
+  const { data, error } = await serviceClient()
+    .from('admin_users')
+    .select('role,active')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  const role = data?.role as AdminRole | undefined;
+  if (
+    error ||
+    !role ||
+    !data?.active ||
+    !permissions[role] ||
+    (area && !permissions[role].includes(area))
+  )
     throw new Error('Administrator access required');
-  return user;
+  return { id: user.id, role, areas: permissions[role] };
 }

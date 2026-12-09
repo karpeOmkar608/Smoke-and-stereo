@@ -2,8 +2,19 @@ import Link from 'next/link';
 import type { SiteContent } from '@/lib/content';
 import { Wordmark } from './navigation';
 import { ArrowUp } from 'lucide-react';
+import { safeNavigationLinks } from '@/lib/navigation-links';
 
 export function Footer({ content }: { content: SiteContent }) {
+  const links = safeNavigationLinks(content.footerLinks);
+  const explore = links.length
+    ? links
+    : [
+        ['Shop all', '/shop'],
+        ['New drops', '/new-drops'],
+        ['Collections', '/collections'],
+        ['Culture', '/culture'],
+        ['Our story', '/about'],
+      ];
   return (
     <footer className="site-footer">
       <div className="footer-statement">
@@ -25,17 +36,19 @@ export function Footer({ content }: { content: SiteContent }) {
             <br />
             Independent. Always.
           </p>
-          <a className="text-link" href="/#frequency">
-            JOIN THE FREQUENCY
-          </a>
+          {content.hideNewsletter !== 'hide' && (
+            <a className="text-link" href="/#frequency">
+              JOIN THE FREQUENCY
+            </a>
+          )}
         </div>
         <div>
           <span className="eyebrow">EXPLORE</span>
-          <Link href="/shop">Shop all</Link>
-          <Link href="/new-drops">New drops</Link>
-          <Link href="/collections">Collections</Link>
-          <Link href="/culture">Culture</Link>
-          <Link href="/about">Our story</Link>
+          {explore.map(([label, url]) => (
+            <Link href={url} key={label + url}>
+              {label}
+            </Link>
+          ))}
         </div>
         <div>
           <span className="eyebrow">SUPPORT</span>

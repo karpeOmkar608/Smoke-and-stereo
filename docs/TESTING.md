@@ -1,32 +1,29 @@
-# Validation and launch acceptance
+# Store validation and launch acceptance
 
-## Automated local coverage
+## Local verification
 
-Run `npm test`, `npm run typecheck`, and `npm run build`. All external network calls in tests are mocked. Never run a real fulfilment order as a test without explicit authorization.
+Run `npm run typecheck`, `npm test`, `npm run test:db` and `npm run build`. The PostgreSQL tests use PGlite with stand-ins for Supabase Auth and Storage schemas. Application tests use synthetic data and mocked gateway responses. See the latest run summary in [VALIDATION.md](VALIDATION.md).
 
-## Required staging tests (external services)
+The database suite applies all migrations in order and exercises published-only catalogue views, immutable order and invoice snapshots, coupon boundaries, price confirmation, duplicate orders, inventory ledger, partial dispatches, cancellation restocking, prepaid stock holds and expiry, payment replay and amount matching, approved reviews, return inspection, refund limits, CSV rollback, newsletter consent, aggregate reports and role grants. HTTP tests cover admin access, demo isolation, checkout requests, gateway signature verification and refusal to mark an uncaptured payment as paid.
 
-These are pending until Supabase, supplier credentials, a verified mapper and provider contracts are available. Local mock tests do not prove RLS or provider compatibility.
+## Staging and production acceptance
 
-| Area               | Acceptance                                                                                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Catalogue          | Real published response maps names, prices in verified currency units, images, parent/variant SKUs and availability correctly                         |
-| Schema             | Empty response, missing optional fields, missing SKU, duplicate SKU, unsupported fields and malformed prices fail safely                              |
-| Authentication     | Registration, confirmation, login, logout, expired token refresh, forgot/reset password and rejected callbacks                                        |
-| Customer isolation | User A cannot read user B's orders, items, wishlist, addresses or saved cart                                                                          |
-| Guest isolation    | Missing/wrong order capability token returns 404; private link is noindex with no-referrer                                                            |
-| Write protection   | Anon and customers cannot insert/update totals, payment states, supplier responses, audit rows or site settings                                       |
-| Admin              | User metadata role is ignored; only server-verified app metadata role grants access                                                                   |
-| Atomicity          | Parallel same-key checkout creates one order and one item set; altered payload is rejected; rollback leaves no partial order                          |
-| Supplier           | Validate success and rejection response semantics with official docs and explicitly authorized sandbox requests                                       |
-| Ambiguity          | Lost response/timeout/worker interruption cannot cause repeat supplier submissions; manual reconciliation preserves evidence                          |
-| Email              | Verified sender, delivery error, request replay, no forged order confirmation                                                                         |
-| Cart               | Refresh persists, selecting unavailable variant is blocked, quantity capped, sign-in loads own cart, sign-out does not expose another customer's data |
-| UI                 | Home, shop search/sort/filters, quick view, product image zoom, size selection, cart, checkout, empty and unavailable states                          |
-| Responsive         | 360px, 768px, 1440px; no horizontal overflow; legible text and touch targets                                                                          |
-| Accessibility      | Keyboard navigation, focus return/trap in dialogs, live validation status, reduced motion and labelled forms                                          |
-| Policies           | Brand-approved shipping, returns, privacy and terms published before data collection and sales                                                        |
+| Area | Check on a connected staging store |
+| --- | --- |
+| Backup and migration | Inspect the real schema, take and restore database and Storage backups, compare row counts, verify legacy handover and import approved catalogue. |
+| Authentication and isolation | Confirm registration and resets, check sessions in two accounts, verify cross-account order/address/cart/wishlist isolation, ensure no role escalation, deactivate a staff member and verify access stops. |
+| Catalogue and content | Create and publish a variant, adjust stock, confirm image upload permissions, preview and publish a draft, verify SEO and product URL redirects. |
+| Concurrent checkout | Send requests from concurrent database sessions for the last stock unit. Replay the same order key and confirm exactly one order, one stock deduction and one email. Check quote changes, coupon limits, COD disable and restricted destinations. |
+| Razorpay sandbox | Create a test-mode link, pay and cancel it, validate signatures and mismatched IDs or amounts, replay webhook events, verify timeout recovery and expiry. Exercise a declined payment followed by retry on the same link. Check the late-payment reconciliation queue. Verify processed refunds against the original transaction. [Razorpay testing guidance](https://razorpay.com/blog/payment-gateway-testing) |
+| Fulfillment and returns | Enter a manual supplier reference, attempt duplicate and excess allocation, split into two shipments, verify the guest and account tracking views, request cancellation or return, record inspection and verify authorized refunds. |
+| PDF and email | Confirm real invoice business details, tax settings and HSN where applicable. Test account and guest access to PDFs, multilingual addresses, multipage orders, and mail delivery from verified SMTP/Resend accounts. |
+| Store operations | Publish approved policies, confirm supported shipping and tax configurations, verify checkout, admin workflow and navigation on desktop and mobile, and confirm usage allowances in the Supabase dashboard. |
 
-## Payment gateway completion
+## Remaining scope
 
-Online payments are intentionally unavailable. Before enabling a named gateway: test valid and invalid webhook signatures, replayed events, wrong amounts/currency, mismatched order IDs, delayed capture, declined payment, concurrent callbacks, verified refunds and provider lookup. Never mark paid from a browser response.
+- Supabase Auth, Storage, cloud RLS and restore checks require access to the existing project or a staging clone. Database migrations and catalogue data have yet to be applied remotely.
+- Razorpay requires approved gateway credentials and sandbox acceptance before taking live payments. Refund reconciliation is supported after a verified disbursement. Refund initiation is done in the provider or settlement channel.
+- Automated transactional email for shipment, delivery, cancellation and refund events, consent-based abandoned cart messages and per-user notification inboxes remain open. With no email provider configured, order confirmation delivery is reported as unsent.
+- Remaining catalogue and CMS extensions include early-access entitlements, per-section scheduling and version rollback, richer menus, and media usage/deletion tooling. Product archiving, collection-linked drops, versioned publishing and media upload/search are available.
+- Detailed customer profiles and account suspension tooling, review photos and private return attachments remain open. The app retains registered customer profiles and immutable guest customer details on orders.
+- Sales, category, collection, status and payment reports are available. Dedicated tax/GST jurisdiction reports, granular supplier profitability and invoice language/font coverage beyond the verified sample require further work.

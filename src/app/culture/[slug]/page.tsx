@@ -35,10 +35,7 @@ export default async function Story({ params }: { params: Promise<{ slug: string
         <p>{story.excerpt}</p>
       </header>
       <div className="article-image">
-        <CampaignImage
-          src={story.image || content.campaignImage || campaignAssets.campaign}
-          alt={story.title}
-        />
+        <CampaignImage src={story.image || campaignAssets.culture} alt="" />
       </div>
       <article className="article-body">
         {story.body

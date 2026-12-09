@@ -5,8 +5,10 @@ import type { Product } from '@/types/commerce';
 import { Plus } from 'lucide-react';
 
 export const campaignAssets = {
-  hero: '/campaigns/culture-hero-concept.webp',
-  campaign: '/campaigns/independent-campaign-concept.webp',
+  hero: '/campaigns/editorial-hero.webp',
+  campaign: '/campaigns/editorial-campaign.webp',
+  culture: '/campaigns/editorial-culture.webp',
+  about: '/campaigns/editorial-about.webp',
 };
 
 export function CampaignImage({
@@ -64,76 +66,88 @@ export function SectionTitle({
   );
 }
 
-export const collectionDefinitions = [
-  { name: 'NEW DROPS', copy: 'The latest in your rotation.', href: '/new-drops' },
+type CollectionDefinition = { name: string; copy: string; href: string; image?: string };
+
+const collectionDefinitions = [
+  {
+    name: 'NEW DROPS',
+    copy: 'The latest in your rotation.',
+    href: '/new-drops',
+    image: '/campaigns/collection-new-drops.webp',
+  },
   {
     name: 'GRAPHIC TEES',
     copy: 'Expression. In its loudest form.',
     href: '/shop?collection=GRAPHIC%20TEES',
+    image: '/campaigns/collection-graphic-tees.webp',
   },
   {
     name: 'OVERSIZED ESSENTIALS',
     copy: 'Room to move. Space to be.',
     href: '/shop?collection=OVERSIZED%20ESSENTIALS',
+    image: '/campaigns/collection-oversized.webp',
   },
   {
     name: 'LIMITED EDITIONS',
     copy: 'Individual pieces. Independent spirit.',
     href: '/shop?collection=LIMITED%20EDITIONS',
+    image: '/campaigns/collection-limited.webp',
   },
-  { name: 'BESTSELLERS', copy: 'A place in the rotation.', href: '/shop?collection=BESTSELLERS' },
-];
+  {
+    name: 'BESTSELLERS',
+    copy: 'A place in the rotation.',
+    href: '/shop?collection=BESTSELLERS',
+    image: '/campaigns/collection-bestsellers.webp',
+  },
+] satisfies CollectionDefinition[];
 
 export function CollectionPanels({
   products,
-  heroImage,
-  campaignImage,
   limit,
+  definitions,
 }: {
   products: Product[];
-  heroImage: string;
-  campaignImage: string;
   limit?: number;
+  definitions?: CollectionDefinition[];
 }) {
   const selected = new Set<string>();
   return (
     <div className="collection-panels">
-      {collectionDefinitions.slice(0, limit).map((collection, index) => {
-        const matches = products.filter(
-          (p) => p.collections.includes(collection.name) && p.images.length,
-        );
-        const preview = matches.find((p) => !selected.has(p.sku)) || matches[0];
-        if (preview) selected.add(preview.sku);
-        const image = preview?.images[0];
-        return (
-          <Link
-            href={collection.href}
-            className={`collection-panel ${image ? 'has-product' : ''}`}
-            key={collection.name}
-          >
-            <CampaignImage
-              src={image || (index % 2 ? campaignImage : heroImage)}
-              alt={
-                image
-                  ? `${collection.name} collection preview`
-                  : 'Smoke & Stereo campaign styling concept'
-              }
-              sizes="(max-width: 760px) 100vw, 50vw"
-            />
-            <div className="collection-panel-top">
-              <span className="eyebrow">SMOKE & STEREO</span>
-              <span className="panel-cross" aria-hidden="true">
-                <Plus className="ui-icon" size="1em" strokeWidth={1} />
-              </span>
-            </div>
-            <div className="collection-panel-copy">
-              <span className="eyebrow">{collection.copy}</span>
-              <h3>{collection.name}</h3>
-              <span className="text-link">EXPLORE COLLECTION</span>
-            </div>
-          </Link>
-        );
-      })}
+      {(definitions?.length ? definitions : collectionDefinitions)
+        .slice(0, limit)
+        .map((collection, index) => {
+          const matches = products.filter(
+            (p) => p.collections.includes(collection.name) && p.images.length,
+          );
+          const preview = matches.find((p) => !selected.has(p.sku)) || matches[0];
+          if (preview) selected.add(preview.sku);
+          const image = collection.image || preview?.images[0];
+          const fallback = collectionDefinitions[index % collectionDefinitions.length].image;
+          return (
+            <Link
+              href={collection.href}
+              className={`collection-panel ${image ? 'has-product' : ''}`}
+              key={collection.name}
+            >
+              <CampaignImage
+                src={image || fallback}
+                alt=""
+                sizes="(max-width: 760px) 100vw, 50vw"
+              />
+              <div className="collection-panel-top">
+                <span className="eyebrow">SMOKE & STEREO</span>
+                <span className="panel-cross" aria-hidden="true">
+                  <Plus className="ui-icon" size="1em" strokeWidth={1} />
+                </span>
+              </div>
+              <div className="collection-panel-copy">
+                <span className="eyebrow">{collection.copy}</span>
+                <h3>{collection.name}</h3>
+                <span className="text-link">EXPLORE COLLECTION</span>
+              </div>
+            </Link>
+          );
+        })}
     </div>
   );
 }

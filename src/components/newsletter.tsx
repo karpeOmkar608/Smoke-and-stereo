@@ -2,6 +2,7 @@
 import { useState } from 'react';
 export function Newsletter() {
   const [message, setMessage] = useState('');
+  const [unsubscribe, setUnsubscribe] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <form
@@ -9,14 +10,22 @@ export function Newsletter() {
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
+        const form = new FormData(e.currentTarget);
         try {
           const response = await fetch('/api/newsletter', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: new FormData(e.currentTarget).get('email') }),
+            body: JSON.stringify({ email: form.get('email'), consent: form.has('consent') }),
           });
           const data = await response.json();
-          setMessage(response.ok ? 'You’re on the list. Stay tuned.' : data.error);
+          setMessage(
+            response.ok
+              ? data.demo
+                ? 'Demo mode. No subscription was saved.'
+                : 'Subscription recorded.'
+              : data.error,
+          );
+          setUnsubscribe(response.ok ? (data.unsubscribeUrl ?? '') : '');
         } catch {
           setMessage('Connection interrupted. Please try again.');
         } finally {
@@ -38,8 +47,17 @@ export function Newsletter() {
         />
         <button disabled={busy}>{busy ? 'JOINING…' : 'TUNE IN'}</button>
       </div>
+      <label className="small">
+        <input name="consent" type="checkbox" required /> I agree to receive Smoke & Stereo
+        marketing emails.
+      </label>
+      {unsubscribe && (
+        <p className="small">
+          <a href={unsubscribe}>Save your unsubscribe link</a>
+        </p>
+      )}
       <p className="small" role="status">
-        {message || 'Only the good stuff. No noise. Unsubscribe anytime.'}
+        {message || ''}
       </p>
     </form>
   );

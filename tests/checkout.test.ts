@@ -35,8 +35,8 @@ describe('checkout validation', () => {
       checkoutSchema.safeParse({ ...valid, customer: { ...valid.customer, pincode } }).success,
     ).toBe(false),
   );
-  it('rejects online payments', () =>
-    expect(checkoutSchema.safeParse({ ...valid, paymentMethod: 'online' }).success).toBe(false));
+  it('rejects unsupported payment methods', () =>
+    expect(checkoutSchema.safeParse({ ...valid, paymentMethod: 'cash_app' }).success).toBe(false));
   it('rejects client total injection', () =>
     expect(checkoutSchema.safeParse({ ...valid, total: 1 }).success).toBe(false));
   it.each([0, -1, 1.5, 11])('rejects quantity %i', (quantity) =>

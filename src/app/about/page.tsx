@@ -17,8 +17,8 @@ export default async function About() {
       <div className="page-content about-editorial">
         <div className="about-image-sticky">
           <CampaignImage
-            src={content.heroImage || campaignAssets.hero}
-            alt="Smoke & Stereo campaign concept in an industrial Indian urban setting"
+            src={campaignAssets.about}
+            alt="A woman wearing a washed-black oversized tee on concrete steps"
             sizes="(max-width: 760px) 100vw, 50vw"
           />
         </div>

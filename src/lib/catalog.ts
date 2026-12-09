@@ -1,73 +1,86 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
-import type { Product } from '@/types/commerce';
-import { serviceClient } from './supabase/server';
+import type { Product, Variant } from '@/types/commerce';
+import { configured, serviceClient } from './supabase/server';
 import { isDemoMode } from './demo-mode';
 import { demoProducts } from './demo/catalog';
-export class CatalogError extends Error {}
-// Intentionally no guessed provider interface. This boundary must be implemented
-// from a redacted real catalogue response before CATALOG_SCHEMA_VERIFIED is enabled.
-export function mapProviderCatalog(_raw: unknown): Product[] {
-  throw new CatalogError('Catalogue schema has not been verified.');
-}
-export async function provider(path: string, init: RequestInit = {}) {
-  if (isDemoMode()) throw new CatalogError('Supplier calls are blocked in demo mode.');
-  const key = process.env.INDIAN_DROPSHIPPERS_API_KEY;
-  if (!key) throw new CatalogError('Catalogue connection is being prepared.');
-  const base =
-    process.env.INDIAN_DROPSHIPPERS_BASE_URL || 'https://indiandropshippers.com/api/external';
-  if (!base.startsWith('https://')) throw new CatalogError('Provider requires HTTPS');
-  const response = await fetch(`${base}${path}`, {
-    ...init,
-    headers: { 'x-api-key': key, 'Content-Type': 'application/json', ...init.headers },
-    signal: AbortSignal.timeout(15000),
-    cache: 'no-store',
-  });
-  if (!response.ok) throw new CatalogError(`Provider returned HTTP ${response.status}`);
-  return response.json() as Promise<unknown>;
+
+type CatalogueRow = {
+  sku: string;
+  name: string;
+  description: string;
+  images: { url: string; alt: string }[];
+  featured: boolean;
+  fabric: string;
+  fit: string;
+  size_guide: string;
+  created_at: string;
+  category: string | null;
+  slug?: string | null;
+  aliases?: string[];
+  compare_at_paise?: number | null;
+  attributes?: Product['attributes'];
+  collections: string[];
+  variants: (Omit<Variant, 'stock'> & { stock: number | null })[];
+};
+export function catalogueProduct(row: CatalogueRow): Product {
+  return {
+    sku: row.sku,
+    slug: row.slug,
+    aliases: row.aliases,
+    compareAt: row.compare_at_paise,
+    attributes: row.attributes,
+    name: row.name,
+    description: row.description,
+    images: row.images.map(({ url }) => url),
+    imageAlts: row.images.map(({ alt }) => alt),
+    featured: row.featured,
+    fabric: row.fabric,
+    fit: row.fit,
+    sizeGuide: row.size_guide,
+    createdAt: row.created_at,
+    category: row.category ?? undefined,
+    collections: row.collections,
+    variants: row.variants.map((variant) => ({ ...variant, stock: variant.stock ?? undefined })),
+  };
 }
 async function fetchProducts() {
-  if (process.env.CATALOG_SCHEMA_VERIFIED !== 'true')
-    throw new CatalogError('Our next drop is being tuned. Join the list for first access.');
-  const products = mapProviderCatalog(await provider('/catalog'));
   const db = serviceClient();
-  const { data, error } = await db.from('product_merchandising').select('*');
-  if (error) throw new CatalogError('Merchandising is temporarily unavailable');
-  return products
-    .filter((p) => !data?.some((m) => m.external_sku === p.sku && m.hidden))
-    .map((p) => {
-      const m = data?.find((m) => m.external_sku === p.sku);
-      return {
-        ...p,
-        collections: m?.collections || [],
-        featured: m?.featured || false,
-        description: m?.editorial_description || p.description,
-        sizeGuide: m?.size_guide || p.sizeGuide,
-      };
-    });
+  const products: Product[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const { data, error } = await db.rpc('published_catalogue', { p_offset: offset });
+    if (error || !Array.isArray(data)) throw new Error('Catalogue unavailable');
+    products.push(...(data as CatalogueRow[]).map(catalogueProduct));
+    if (data.length < 100) return products;
+  }
 }
-const getLiveCatalog = unstable_cache(fetchProducts, ['external-catalog'], {
+const liveCatalogue = unstable_cache(fetchProducts, ['first-party-catalogue'], {
   revalidate: 120,
   tags: ['catalog'],
 });
-export const getCatalog = () => (isDemoMode() ? Promise.resolve(demoProducts) : getLiveCatalog());
+export const getCatalog = () => (isDemoMode() ? Promise.resolve(demoProducts) : liveCatalogue());
 export const freshCatalog = () => (isDemoMode() ? Promise.resolve(demoProducts) : fetchProducts());
 export async function catalogState() {
   if (isDemoMode())
     return { products: demoProducts, message: 'Demo catalogue — fictional test products.' };
-  if (process.env.CATALOG_SCHEMA_VERIFIED !== 'true') {
+  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return {
-      products: [] as Product[],
+      products: [],
       message: 'Our next drop is being tuned. Join the list for first access.',
     };
   }
   try {
-    return { products: await getCatalog(), message: '' };
-  } catch (e) {
-    console.error('Catalogue unavailable:', e instanceof Error ? e.message : 'Unknown');
+    const products = await getCatalog();
     return {
-      products: [] as Product[],
-      message: 'Our next drop is being tuned. Join the list for first access.',
+      products,
+      message: products.length
+        ? ''
+        : 'Our next drop is being tuned. Join the list for first access.',
+    };
+  } catch {
+    return {
+      products: [],
+      message: 'The catalogue is temporarily unavailable. Please try again shortly.',
     };
   }
 }

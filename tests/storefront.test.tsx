@@ -123,6 +123,6 @@ describe('storefront behavior', () => {
     expect(
       (screen.getByRole('button', { name: 'PLACE COD ORDER' }) as HTMLButtonElement).disabled,
     ).toBe(true);
-    expect(screen.getByText('Online payment — currently unavailable')).toBeTruthy();
+    expect(screen.queryByText('Online payment via Razorpay')).toBeNull();
   });
 });

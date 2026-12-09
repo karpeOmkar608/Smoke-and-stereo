@@ -111,12 +111,7 @@ export default async function Home() {
           href="/collections"
           linkLabel="ALL COLLECTIONS"
         />
-        <CollectionPanels
-          limit={4}
-          products={catalog.products}
-          heroImage={heroImage}
-          campaignImage={campaignImage}
-        />
+        <CollectionPanels limit={4} products={catalog.products} />
       </section>
       <section className="journal-section section">
         <SectionTitle
@@ -133,26 +128,28 @@ export default async function Home() {
         />
         <JournalPreview
           stories={publishedStories(content.editorialStories).slice(0, 3)}
-          image={campaignImage}
+          image={campaignAssets.culture}
         />
       </section>
       <CampaignSection image={campaignImage} />
-      <section id="frequency" className="newsletter section">
-        <div>
-          <span className="eyebrow muted">LESS NOISE. MORE SIGNAL.</span>
-          <h2>
-            STAY IN THE
-            <br />
-            FREQUENCY.
-          </h2>
-          <p>
-            First access to new drops, exclusive releases,
-            <br />
-            and everything inside Smoke & Stereo.
-          </p>
-        </div>
-        <Newsletter />
-      </section>
+      {content.hideNewsletter !== 'hide' && (
+        <section id="frequency" className="newsletter section">
+          <div>
+            <span className="eyebrow muted">LESS NOISE. MORE SIGNAL.</span>
+            <h2>
+              STAY IN THE
+              <br />
+              FREQUENCY.
+            </h2>
+            <p>
+              First access to new drops, exclusive releases,
+              <br />
+              and everything inside Smoke & Stereo.
+            </p>
+          </div>
+          <Newsletter />
+        </section>
+      )}
     </>
   );
 }

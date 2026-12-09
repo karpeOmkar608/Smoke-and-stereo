@@ -28,19 +28,27 @@ export function Wordmark() {
     </span>
   );
 }
-export function Navigation({ announcement }: { announcement: string }) {
+export function Navigation({
+  announcement,
+  links: customLinks,
+}: {
+  announcement: string;
+  links?: readonly (readonly [string, string])[];
+}) {
   const [open, setOpen] = useState(false);
   const [bag, setBag] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const path = usePathname();
   const { lines } = useStore();
-  const links = [
-    ['SHOP', '/shop'],
-    ['NEW DROPS', '/new-drops'],
-    ['COLLECTIONS', '/collections'],
-    ['CULTURE', '/culture'],
-    ['ABOUT', '/about'],
-  ];
+  const links = customLinks?.length
+    ? customLinks
+    : [
+        ['SHOP', '/shop'],
+        ['NEW DROPS', '/new-drops'],
+        ['COLLECTIONS', '/collections'],
+        ['CULTURE', '/culture'],
+        ['ABOUT', '/about'],
+      ];
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();

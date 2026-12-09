@@ -9,7 +9,15 @@ export default async function Info({ params }: { params: Promise<{ slug: string 
     returns: ['RETURNS & REFUNDS', c.returnsPolicy],
     privacy: ['PRIVACY POLICY', c.privacyPolicy],
     terms: ['TERMS & CONDITIONS', c.termsPolicy],
-    faq: ['FREQUENTLY ASKED QUESTIONS', 'Find answers about sizing, shopping, and your orders.'],
+    faq: [
+      'FREQUENTLY ASKED QUESTIONS',
+      c.faqCopy || 'Find answers about sizing, shopping, and your orders.',
+    ],
+    ...(c.cancellationPolicy
+      ? { cancellation: ['CANCELLATION POLICY', c.cancellationPolicy] as [string, string] }
+      : {}),
+    ...(c.sizeGuide ? { sizes: ['SIZE GUIDE', c.sizeGuide] as [string, string] } : {}),
+    ...(c.manifesto ? { manifesto: ['BRAND MANIFESTO', c.manifesto] as [string, string] } : {}),
   };
   const page = pages[slug];
   if (!page) notFound();
@@ -20,8 +28,10 @@ export default async function Info({ params }: { params: Promise<{ slug: string 
         <h1>{page[0]}</h1>
       </div>
       <div className="page-content prose">
-        <p>{page[1]}</p>
-        {slug === 'faq' && (
+        {page[1].split(/\r?\n\s*\r?\n/).map((paragraph, index) => (
+          <p key={index}>{paragraph}</p>
+        ))}
+        {slug === 'faq' && !c.faqCopy && (
           <>
             {[
               [

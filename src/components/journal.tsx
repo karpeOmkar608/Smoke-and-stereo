@@ -8,7 +8,7 @@ export function JournalPreview({ stories, image }: { stories: EditorialStory[]; 
       <div className="journal-manifesto">
         <CampaignImage
           src={image}
-          alt="Independent Indian streetwear campaign concept"
+          alt="A producer working a beat sampler in an independent rehearsal studio"
           sizes="(max-width: 760px) 100vw, 50vw"
         />
         <div>
@@ -36,7 +36,7 @@ export function JournalPreview({ stories, image }: { stories: EditorialStory[]; 
           <Link href={`/culture/${story.slug}`}>
             <CampaignImage
               src={story.image || image}
-              alt={story.title}
+              alt=""
               sizes="(max-width: 760px) 100vw, 33vw"
             />
             <div className="journal-meta">

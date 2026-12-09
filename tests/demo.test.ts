@@ -4,7 +4,7 @@ vi.mock('../src/lib/supabase/server', () => db);
 import { POST as demoCheckout } from '../src/app/api/demo/checkout/route';
 import { POST as realCheckout } from '../src/app/api/checkout/route';
 import { demoProducts } from '../src/lib/demo/catalog';
-import { getCatalog, provider } from '../src/lib/catalog';
+import { getCatalog } from '../src/lib/catalog';
 import { isDemoMode } from '../src/lib/demo-mode';
 const input = {
   idempotencyKey: 'f67cd803-b5ec-40d7-87e9-b93ed1b1b340',
@@ -64,7 +64,6 @@ describe('isolated demo catalogue', () => {
       vi.stubGlobal('fetch', fetcher);
       expect((await demoCheckout(request())).status).toBe(200);
       expect((await realCheckout(request())).status).toBe(403);
-      await expect(provider('/orders', { method: 'POST' })).rejects.toThrow('blocked in demo mode');
       expect(fetcher).not.toHaveBeenCalled();
       expect(db.serviceClient).not.toHaveBeenCalled();
     },
@@ -77,12 +76,6 @@ describe('isolated demo catalogue', () => {
       expect(isDemoMode()).toBe(false);
     },
   );
-  it('blocks supplier calls in demo mode', async () => {
-    const fetcher = vi.fn();
-    vi.stubGlobal('fetch', fetcher);
-    await expect(provider('/orders', { method: 'POST' })).rejects.toThrow('blocked in demo mode');
-    expect(fetcher).not.toHaveBeenCalled();
-  });
   it('validates demo checkout without storing customer data', async () => {
     const response = await demoCheckout(request());
     expect(response.status).toBe(200);

@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from 'react';
 import type { CartLine } from '@/types/commerce';
 import { browserClient } from '@/lib/supabase/client';
+
 type Store = {
   lines: CartLine[];
   wishlist: string[];
@@ -12,148 +13,247 @@ type Store = {
   notify: (text: string) => void;
 };
 const Context = createContext<Store | null>(null);
+const cap = (line: CartLine) => Math.max(1, Math.min(10, line.maxQuantity ?? 10));
+function cartLines(input: unknown): CartLine[] {
+  if (!Array.isArray(input)) return [];
+  return input.filter(
+    (line): line is CartLine =>
+      line &&
+      typeof line.sku === 'string' &&
+      typeof line.name === 'string' &&
+      typeof line.variant === 'string' &&
+      Number.isSafeInteger(line.price) &&
+      Number.isInteger(line.quantity) &&
+      line.price >= 0 &&
+      line.quantity > 0 &&
+      line.quantity <= 10 &&
+      (line.maxQuantity === undefined ||
+        (Number.isInteger(line.maxQuantity) && line.maxQuantity > 0 && line.maxQuantity <= 10)),
+  );
+}
+function mergeCart(saved: CartLine[], guest: CartLine[]) {
+  const lines = new Map(saved.map((line) => [line.sku, line]));
+  for (const line of guest)
+    lines.set(line.sku, {
+      ...line,
+      quantity: Math.min(cap(line), Math.max(line.quantity, lines.get(line.sku)?.quantity ?? 0)),
+    });
+  return [...lines.values()].slice(0, 30);
+}
+function readLocal(key: string) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || '[]') as unknown;
+  } catch {
+    return [];
+  }
+}
 export function StoreProvider({ children, demo = false }: { children: ReactNode; demo?: boolean }) {
   const bagKey = demo ? 'ss-demo-bag' : 'ss-bag';
   const wishlistKey = demo ? 'ss-demo-wishlist' : 'ss-wishlist';
-  const ownerKey = demo ? 'ss-demo-bag-owner' : 'ss-bag-owner';
+  const oldOwnerKey = demo ? 'ss-demo-bag-owner' : 'ss-bag-owner';
   const [lines, setLines] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
-  const [ready, setReady] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState('');
   const [syncedUser, setSyncedUser] = useState<string | null>(null);
   const activeUser = useRef<string | null>(null);
+  const [authReady, setAuthReady] = useState(demo || !process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const connected = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
+
   useEffect(() => {
     try {
-      if (localStorage.getItem(ownerKey)) {
-        setReady(true);
-        return;
+      if (localStorage.getItem(oldOwnerKey)) {
+        localStorage.removeItem(bagKey);
+        localStorage.removeItem(wishlistKey);
+        localStorage.removeItem(oldOwnerKey);
       }
-      const l = JSON.parse(localStorage.getItem(bagKey) || '[]');
-      if (Array.isArray(l))
-        setLines(
-          l.filter(
-            (x) =>
-              typeof x.sku === 'string' &&
-              Number.isInteger(x.quantity) &&
-              x.quantity > 0 &&
-              x.quantity <= 10,
-          ),
-        );
-      const w = JSON.parse(localStorage.getItem(wishlistKey) || '[]');
-      if (Array.isArray(w)) setWishlist(w.filter((x) => typeof x === 'string'));
+      setLines(cartLines(readLocal(bagKey)));
+      const local = readLocal(wishlistKey);
+      if (Array.isArray(local))
+        setWishlist(local.filter((entry): entry is string => typeof entry === 'string'));
     } catch {}
-    setReady(true);
-  }, [bagKey, wishlistKey, ownerKey]);
+    setHydrated(true);
+  }, [bagKey, wishlistKey, oldOwnerKey]);
+
   useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(bagKey, JSON.stringify(lines));
-    localStorage.setItem(wishlistKey, JSON.stringify(wishlist));
-    if (activeUser.current) localStorage.setItem(ownerKey, activeUser.current);
-    else localStorage.removeItem(ownerKey);
-  }, [lines, wishlist, ready, syncedUser, bagKey, wishlistKey, ownerKey]);
+    if (!hydrated || (!authReady && connected) || activeUser.current) return;
+    try {
+      localStorage.setItem(bagKey, JSON.stringify(lines));
+      localStorage.setItem(wishlistKey, JSON.stringify(wishlist));
+    } catch {}
+  }, [lines, wishlist, hydrated, authReady, connected, bagKey, wishlistKey]);
+
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(''), 4000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(''), 4000);
+    return () => clearTimeout(timer);
   }, [toast]);
+
   useEffect(() => {
-    if (demo || !ready || !process.env.NEXT_PUBLIC_SUPABASE_URL) return;
+    if (demo || !hydrated || !connected) return;
     const db = browserClient();
-    let alive = true;
+    let active = true;
     const channel = db.auth.onAuthStateChange((event, session) => {
-      const next = session?.user.id || null;
-      if (event === 'SIGNED_OUT') {
+      const next = session?.user.id ?? null;
+      const previous = activeUser.current;
+      if (!next) {
         activeUser.current = null;
-        setSyncedUser(null);
-        setLines([]);
-        setWishlist([]);
+        if (previous || event === 'SIGNED_OUT') {
+          setLines(cartLines(readLocal(bagKey)));
+          const local = readLocal(wishlistKey);
+          setWishlist(
+            Array.isArray(local)
+              ? local.filter((entry): entry is string => typeof entry === 'string')
+              : [],
+          );
+          setSyncedUser(null);
+        }
+        setAuthReady(true);
         return;
       }
-      if (next === activeUser.current) return;
+      if (previous === next) return;
       activeUser.current = next;
+      setAuthReady(false);
       setSyncedUser(null);
-      if (next)
-        setTimeout(async () => {
+      if (previous) {
+        setLines([]);
+        setWishlist([]);
+      }
+      setTimeout(async () => {
+        try {
           const [cart, wishes] = await Promise.all([
             db.from('saved_carts').select('items').eq('user_id', next).maybeSingle(),
             db.from('wishlist').select('external_sku').eq('user_id', next),
           ]);
-          if (!alive || activeUser.current !== next) return;
-          if (cart.error || wishes.error) {
-            setToast('Saved items could not be loaded. Please refresh.');
-            return;
+          if (!active || activeUser.current !== next) return;
+          if (cart.error || wishes.error) throw new Error('Account items are unavailable');
+          const local = readLocal(wishlistKey);
+          const guestWishes =
+            previous || !Array.isArray(local)
+              ? []
+              : local.filter((entry): entry is string => typeof entry === 'string');
+          const savedWishes = (wishes.data || []).map((item) => item.external_sku);
+          const missing = [...new Set(guestWishes)].filter((sku) => !savedWishes.includes(sku));
+          if (missing.length) {
+            const { error } = await db.from('wishlist').upsert(
+              missing.map((sku) => ({ user_id: next, external_sku: sku })),
+              { onConflict: 'user_id,external_sku', ignoreDuplicates: true },
+            );
+            if (error) throw error;
           }
-          if (cart.data?.items && Array.isArray(cart.data.items))
-            setLines(cart.data.items as CartLine[]);
-          else if (event !== 'INITIAL_SESSION') setLines([]);
-          setWishlist((wishes.data || []).map((x) => x.external_sku));
+          const saved = cartLines(cart.data?.items);
+          const merged = mergeCart(saved, previous ? [] : cartLines(readLocal(bagKey)));
+          if (JSON.stringify(saved) !== JSON.stringify(merged)) {
+            const { error } = await db.from('saved_carts').upsert({ user_id: next, items: merged });
+            if (error) throw error;
+          }
+          if (!active || activeUser.current !== next) return;
+          localStorage.removeItem(bagKey);
+          localStorage.removeItem(wishlistKey);
+          setLines(merged);
+          setWishlist([...new Set([...savedWishes, ...missing])]);
           setSyncedUser(next);
-        }, 0);
+          setAuthReady(true);
+        } catch {
+          if (!active || activeUser.current !== next) return;
+          setToast('Saved items could not be synchronized. Refresh to try again.');
+        }
+      }, 0);
     });
     return () => {
-      alive = false;
+      active = false;
       channel.data.subscription.unsubscribe();
     };
-  }, [ready, demo]);
+  }, [demo, hydrated, connected, bagKey, wishlistKey]);
+
   useEffect(() => {
-    if (demo || !ready || !syncedUser) return;
+    if (demo || !hydrated || !syncedUser) return;
     const timer = setTimeout(async () => {
+      if (activeUser.current !== syncedUser) return;
       try {
-        if (activeUser.current !== syncedUser) return;
-        const db = browserClient();
-        const { error } = await db
+        const { error } = await browserClient()
           .from('saved_carts')
           .upsert({ user_id: syncedUser, items: lines, updated_at: new Date().toISOString() });
-        if (error) setToast('Bag is saved on this device. Account sync is unavailable.');
-      } catch {}
-    }, 700);
+        if (error) throw error;
+      } catch {
+        setToast('Bag sync is unavailable. Try again before leaving this page.');
+      }
+    }, 350);
     return () => clearTimeout(timer);
-  }, [lines, ready, syncedUser, demo]);
-  function toggleWish(sku: string) {
-    setWishlist((v) => (v.includes(sku) ? v.filter((x) => x !== sku) : [...v, sku]));
-    if (!demo && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  }, [lines, hydrated, syncedUser, demo]);
+
+  async function toggleWish(sku: string) {
+    const user = activeUser.current;
+    if (user && syncedUser !== user) {
+      setToast('Wait for your saved items to load.');
+      return;
+    }
+    const remove = wishlist.includes(sku);
+    setWishlist((items) =>
+      remove ? items.filter((entry) => entry !== sku) : [...new Set([...items, sku])],
+    );
+    if (!user) return;
+    try {
       const db = browserClient();
-      void db.auth.getUser().then(async ({ data: { user } }) => {
-        if (!user) return;
-        if (wishlist.includes(sku))
-          await db.from('wishlist').delete().eq('user_id', user.id).eq('external_sku', sku);
-        else
-          await db
+      const result = remove
+        ? await db.from('wishlist').delete().eq('user_id', user).eq('external_sku', sku)
+        : await db
             .from('wishlist')
             .upsert(
-              { user_id: user.id, external_sku: sku },
-              { onConflict: 'user_id,external_sku' },
+              { user_id: user, external_sku: sku },
+              { onConflict: 'user_id,external_sku', ignoreDuplicates: true },
             );
-      });
+      if (result.error) throw result.error;
+    } catch {
+      if (activeUser.current !== user) return;
+      setWishlist((items) =>
+        remove ? [...new Set([...items, sku])] : items.filter((entry) => entry !== sku),
+      );
+      setToast('Wishlist sync failed. Try again.');
     }
   }
+  const add = (line: CartLine) => {
+    if (activeUser.current && activeUser.current !== syncedUser) {
+      setToast('Wait for your saved bag to load.');
+      return;
+    }
+    setLines((items) => {
+      const original = items.find((item) => item.sku === line.sku);
+      if (!original) return [...items, line].slice(0, 30);
+      return items.map((item) =>
+        item.sku === line.sku
+          ? { ...line, quantity: Math.min(cap(line), item.quantity + line.quantity) }
+          : item,
+      );
+    });
+    setToast('Added to your bag.');
+  };
   return (
     <Context.Provider
       value={{
         lines,
         wishlist,
+        add,
         notify: setToast,
-        add: (line) => {
-          setLines((v) => {
-            const old = v.find((x) => x.sku === line.sku);
-            return old
-              ? v.map((x) =>
-                  x.sku === line.sku
-                    ? { ...x, quantity: Math.min(10, x.quantity + line.quantity) }
-                    : x,
-                )
-              : [...v, line];
-          });
-          setToast('Added to your bag.');
-        },
-        quantity: (sku, n) =>
-          setLines((v) =>
-            n <= 0
-              ? v.filter((x) => x.sku !== sku)
-              : v.map((x) => (x.sku === sku ? { ...x, quantity: Math.min(10, n) } : x)),
-          ),
-        clear: () => setLines([]),
         toggleWish,
+        quantity: (sku, n) =>
+          setLines((items) =>
+            n <= 0
+              ? items.filter((item) => item.sku !== sku)
+              : items.map((item) =>
+                  item.sku === sku ? { ...item, quantity: Math.min(cap(item), n) } : item,
+                ),
+          ),
+        clear: () => {
+          setLines([]);
+          if (!activeUser.current) {
+            try {
+              localStorage.removeItem(bagKey);
+            } catch {}
+          }
+        },
       }}
     >
       {children}

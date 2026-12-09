@@ -397,6 +397,7 @@ textarea::placeholder {
   inset: 0;
   z-index: -2;
   background:
+    linear-gradient(180deg, #000b, #0005 110px, transparent 195px),
     linear-gradient(90deg, #0007, transparent 68%),
     linear-gradient(0deg, #000a, transparent 45%, #0003);
 }
@@ -2132,6 +2133,7 @@ th {
   }
   .cinematic-shade {
     background:
+      linear-gradient(180deg, #000b, #0005 100px, transparent 180px),
       linear-gradient(0deg, #000c, transparent 65%), linear-gradient(90deg, #0004, transparent);
   }
   .hero-topline {
@@ -2359,7 +2361,7 @@ th {
     padding: 55px var(--gutter) 90px;
   }
   .campaign-banner > .campaign-image img {
-    object-position: 59% center;
+    object-position: 75% center;
   }
   .campaign-banner-copy h2 {
     font-size: clamp(41px, 9.5vw, 70px);
@@ -2678,7 +2680,7 @@ th {
     padding: 45px var(--gutter);
   }
   .drop-heading h1 {
-    font-size: clamp(90px, 24vw, 150px);
+    font-size: clamp(72px, 24vw, 150px);
   }
   .drop-heading-copy {
     gap: 12px;
@@ -2973,7 +2975,7 @@ th {
 .checkout-form {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.checkout-form input:not([type='radio']) {
+.checkout-form input:not([type='radio']):not([type='checkbox']) {
   width: 100%;
   max-width: 100%;
   min-height: 50px;
@@ -2984,8 +2986,11 @@ th {
   align-items: flex-start;
   line-height: 1.5;
 }
-.checkout-payment-option input[type='radio'] {
-  margin-top: 2px;
+.checkout-payment-option input:is([type='radio'], [type='checkbox']) {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
 }
 .checkout-payment .button {
   white-space: normal;
@@ -3022,6 +3027,54 @@ th {
   }
   .checkout-summary .summary-line {
     gap: 16px;
+  }
+}
+/* Keep the campaign headline clear of the supporting copy on compact screens. */
+@media (max-width: 760px) {
+  .cinematic-hero {
+    min-height: 780px;
+    height: max(780px, 100svh);
+    padding-bottom: 0;
+  }
+  .cinematic-title {
+    top: 25%;
+    width: calc(100% - 2 * var(--gutter));
+  }
+  .cinematic-photo img[src*='editorial-hero'] {
+    object-position: 90% 35%;
+  }
+  .cinematic-title h1 {
+    font-size: clamp(54px, 11vw, 84px);
+    line-height: 0.98;
+    max-width: 100%;
+  }
+  .cinematic-title h1 > span {
+    width: auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .cinematic-title h1 > span:last-child {
+    font-size: 1.08em;
+  }
+  .hero-bottom {
+    bottom: 88px;
+    left: var(--gutter);
+    right: var(--gutter);
+  }
+}
+@media (max-width: 430px) {
+  .cinematic-hero {
+    min-height: 760px;
+    height: max(760px, 100svh);
+  }
+  .cinematic-title {
+    top: 24%;
+  }
+  .cinematic-title h1 {
+    font-size: clamp(48px, 11.4vw, 60px);
+  }
+  .hero-bottom {
+    bottom: 82px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Heart, Minus, Plus, Asterisk } from 'lucide-react';
 import { useEffect, useMemo, useState, useId } from 'react';
 import { motion } from 'framer-motion';
-import { type Product, money } from '@/types/commerce';
+import { type Product, money, productPath } from '@/types/commerce';
 import { useStore } from './store-provider';
 import { Modal } from './modal';
 import { ProductGallery } from './product-gallery';
@@ -14,9 +14,13 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="product-card">
       <div className="product-photo">
-        <Link href={`/product/${encodeURIComponent(product.sku)}`}>
+        <Link href={productPath(product)}>
           {product.images[0] ? (
-            <img src={product.images[0]} alt={product.name} loading="lazy" />
+            <img
+              src={product.images[0]}
+              alt={product.imageAlts?.[0] || product.name}
+              loading="lazy"
+            />
           ) : (
             <div className="image-unavailable">IMAGE UNAVAILABLE</div>
           )}
@@ -40,7 +44,7 @@ export function ProductCard({ product }: { product: Product }) {
         </button>
       </div>
       <div className="product-meta">
-        <Link href={`/product/${encodeURIComponent(product.sku)}`}>{product.name}</Link>
+        <Link href={productPath(product)}>{product.name}</Link>
         <span>{money(Math.min(...product.variants.map((v) => v.price)))}</span>
       </div>
       <p className="small muted">{product.variants.map((v) => v.label).join(' / ')}</p>
@@ -82,23 +86,40 @@ export function ProductDetail({
     add({
       sku: variant.sku,
       name: product.name,
-      image: product.images[0],
+      image: variant.imageUrl || product.images[0],
       variant: variant.label,
       quantity: qty,
       price: variant.price,
+      maxQuantity: Math.min(variant.orderLimit ?? 10, variant.stock ?? 10),
     });
     return true;
   }
   return (
     <div className={`product-detail ${compact ? 'compact' : ''}`}>
-      <ProductGallery images={product.images} name={product.name} />
+      <ProductGallery
+        key={variant?.imageUrl ?? product.sku}
+        name={product.name}
+        images={variant?.imageUrl ? [variant.imageUrl, ...product.images] : product.images}
+        alts={
+          variant?.imageUrl
+            ? [product.name + ' · ' + variant.label, ...(product.imageAlts ?? [])]
+            : product.imageAlts
+        }
+      />
       <div className="product-information">
         <span className="eyebrow muted">{product.category || 'SMOKE & STEREO'}</span>
         <h1>{product.name}</h1>
         <p className="detail-price">
           {money(variant?.price ?? Math.min(...product.variants.map((v) => v.price)))}
+          {product.compareAt &&
+          product.compareAt >
+            (variant?.price ?? Math.min(...product.variants.map((v) => v.price))) ? (
+            <del className="small muted"> {money(product.compareAt)}</del>
+          ) : null}
         </p>
-        <p className="product-description">{product.description}</p>
+        <p className="product-description">
+          {product.attributes?.shortDescription || product.description}
+        </p>
         <div className="selection-label">
           <span>SELECT YOUR SIZE / VARIANT</span>
           {product.sizeGuide && (
@@ -132,7 +153,9 @@ export function ProductDetail({
           <span>{qty}</span>
           <button
             aria-label="Increase quantity"
-            onClick={() => setQty(Math.min(10, variant?.stock ?? 10, qty + 1))}
+            onClick={() =>
+              setQty(Math.min(variant?.orderLimit ?? 10, variant?.stock ?? 10, qty + 1))
+            }
           >
             <Plus size={16} />
           </button>
@@ -163,10 +186,40 @@ export function ProductDetail({
             {wishlist.includes(product.sku) ? 'SAVED TO WISHLIST' : 'SAVE TO WISHLIST'}
           </button>
         </div>
+        {variant?.dispatchDays !== null && variant?.dispatchDays !== undefined && (
+          <p className="small muted">Estimated dispatch in {variant.dispatchDays} days.</p>
+        )}
+        {product.attributes?.videoUrl && (
+          <p>
+            <a href={product.attributes.videoUrl} rel="noreferrer" target="_blank">
+              View product video
+            </a>
+          </p>
+        )}
         <p className="small muted">SKU: {variant?.sku || product.sku}</p>
         {[
           ['DETAILS', product.description],
-          ['FABRIC & FIT', [product.fabric, product.fit].filter(Boolean).join(' · ')],
+          [
+            'FABRIC & FIT',
+            [
+              product.fabric,
+              product.fit,
+              product.attributes?.composition,
+              product.attributes?.gsm ? product.attributes.gsm + ' GSM' : '',
+              product.attributes?.neck,
+              product.attributes?.sleeve,
+              product.attributes?.printing,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          ],
+          ['WASH & CARE', product.attributes?.washCare],
+          [
+            'ORIGIN & MANUFACTURER',
+            [product.attributes?.origin, product.attributes?.manufacturer]
+              .filter(Boolean)
+              .join(' · '),
+          ],
           ['SIZE GUIDE', product.sizeGuide],
         ]
           .filter(([, v]) => v)
@@ -312,11 +365,7 @@ export function Shop({
             .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
             .slice(0, 3)
             .map((p) => (
-              <Link
-                className="text-link"
-                key={p.sku}
-                href={`/product/${encodeURIComponent(p.sku)}`}
-              >
+              <Link className="text-link" key={p.sku} href={productPath(p)}>
                 {p.name}
               </Link>
             ))}

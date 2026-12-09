@@ -2,6 +2,10 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   experimental: { cpus: 2 },
   poweredByHeader: false,
+  serverExternalPackages: ['pdfmake'],
+  outputFileTracingIncludes: {
+    '/api/orders/**/*': ['./node_modules/pdfmake/fonts/Roboto/*.ttf'],
+  },
   async headers() {
     return [
       {

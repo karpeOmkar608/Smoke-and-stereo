@@ -26,10 +26,14 @@ export function CinematicHero({
       <motion.div className="cinematic-photo" style={reduce ? undefined : { y }}>
         <Image
           src={image}
-          alt="Indian streetwear model in a monochrome concrete underpass campaign concept"
+          alt=""
           fill
           preload
-          sizes="100vw"
+          sizes={
+            image === '/campaigns/editorial-hero.webp'
+              ? '(max-width: 760px) 1440px, 100vw'
+              : '100vw'
+          }
           unoptimized={!image.startsWith('/')}
         />
       </motion.div>

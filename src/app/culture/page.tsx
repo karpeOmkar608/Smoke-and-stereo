@@ -29,7 +29,7 @@ export default async function Culture() {
       <div className="page-content">
         <JournalPreview
           stories={publishedStories(content.editorialStories)}
-          image={content.campaignImage || campaignAssets.campaign}
+          image={campaignAssets.culture}
         />
         <section className="culture-belief">
           <span className="eyebrow">WHAT WE STAND FOR.</span>

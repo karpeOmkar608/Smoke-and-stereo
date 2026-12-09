@@ -8,6 +8,7 @@ import { Navigation } from '@/components/navigation';
 import { Footer } from '@/components/footer';
 import { StoreProvider } from '@/components/store-provider';
 import { getContent } from '@/lib/content';
+import { safeNavigationLinks } from '@/lib/navigation-links';
 import { isDemoMode } from '@/lib/demo-mode';
 
 export const metadata: Metadata = {
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             Skip to content
           </a>
           <Navigation
+            links={safeNavigationLinks(content.headerLinks)}
             announcement={
               demo
                 ? 'DEMO MODE / FICTIONAL PRODUCTS / NO REAL ORDERS OR PAYMENTS'

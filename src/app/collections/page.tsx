@@ -1,9 +1,9 @@
 import { catalogState } from '@/lib/catalog';
-import { getContent } from '@/lib/content';
-import { CollectionPanels, campaignAssets } from '@/components/editorial';
+import { publishedCollections } from '@/lib/collections';
+import { CollectionPanels } from '@/components/editorial';
 export const metadata = { title: 'Collections' };
 export default async function Collections() {
-  const [catalog, content] = await Promise.all([catalogState(), getContent()]);
+  const [catalog, collections] = await Promise.all([catalogState(), publishedCollections()]);
   return (
     <>
       <div className="page-heading collections-intro">
@@ -26,8 +26,12 @@ export default async function Collections() {
       <div className="page-content collections-page">
         <CollectionPanels
           products={catalog.products}
-          heroImage={content.heroImage || campaignAssets.hero}
-          campaignImage={content.campaignImage || campaignAssets.campaign}
+          definitions={collections.map((row) => ({
+            name: row.name,
+            copy: row.description,
+            href: '/collections/' + row.slug,
+            image: row.campaign_url || row.image_url,
+          }))}
         />
       </div>
     </>

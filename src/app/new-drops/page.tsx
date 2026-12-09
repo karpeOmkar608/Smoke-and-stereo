@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { catalogState } from '@/lib/catalog';
 import { getContent } from '@/lib/content';
+import { collectionState, publishedCollections } from '@/lib/collections';
 import { getNewDrops } from '@/lib/new-drops';
 import { DropBrowser } from '@/components/drop-browser';
-import { money } from '@/types/commerce';
+import { money, productPath } from '@/types/commerce';
 export const metadata: Metadata = {
   title: 'New Drops',
   description:
@@ -12,8 +13,20 @@ export const metadata: Metadata = {
   alternates: { canonical: '/new-drops' },
 };
 export default async function NewDropsPage() {
-  const [catalog, content] = await Promise.all([catalogState(), getContent()]);
-  const current = getNewDrops(catalog.products);
+  const [catalog, content, collections] = await Promise.all([
+    catalogState(),
+    getContent(),
+    publishedCollections(),
+  ]);
+  const drops = collections.filter((row) => row.drop_number && row.launch_at);
+  const live = drops.filter((row) => collectionState(row) === 'live').map((row) => row.name);
+  const ended = drops.filter((row) => collectionState(row) === 'ended').map((row) => row.name);
+  const upcoming = drops
+    .filter((row) => collectionState(row) === 'upcoming')
+    .sort((a, b) => a.launch_at!.localeCompare(b.launch_at!))[0];
+  const current = drops.length
+    ? catalog.products.filter((product) => product.collections.some((name) => live.includes(name)))
+    : getNewDrops(catalog.products);
   const latest = current[0];
   return (
     <>
@@ -38,10 +51,7 @@ export default async function NewDropsPage() {
       </header>
       {latest && (
         <section className="drop-spotlight">
-          <Link
-            className="drop-spotlight-photo"
-            href={`/product/${encodeURIComponent(latest.sku)}`}
-          >
+          <Link className="drop-spotlight-photo" href={productPath(latest)}>
             {latest.images[0] && (
               <img src={latest.images[0]} alt={latest.name} fetchPriority="high" />
             )}
@@ -50,7 +60,7 @@ export default async function NewDropsPage() {
             <span className="eyebrow">IN THE SPOTLIGHT / CURRENT DROP</span>
             <h2>{latest.name}</h2>
             <p>{money(Math.min(...latest.variants.map((variant) => variant.price)))}</p>
-            <Link className="button" href={`/product/${encodeURIComponent(latest.sku)}`}>
+            <Link className="button" href={productPath(latest)}>
               EXPLORE THE PIECE
             </Link>
           </div>
@@ -59,12 +69,14 @@ export default async function NewDropsPage() {
       <section className="section" id="drop-lineup">
         <DropBrowser
           current={current}
-          archive={catalog.products.filter((product) => product.collections.includes('ARCHIVE'))}
+          archive={catalog.products.filter((product) =>
+            product.collections.some((name) => name === 'ARCHIVE' || ended.includes(name)),
+          )}
           upcoming={{
-            title: content.upcomingDropTitle,
-            date: content.upcomingDropDate,
-            image: content.upcomingDropImage,
-            copy: content.upcomingDropCopy,
+            title: upcoming?.name || content.upcomingDropTitle,
+            date: upcoming?.launch_at || content.upcomingDropDate,
+            image: upcoming?.campaign_url || upcoming?.image_url || content.upcomingDropImage,
+            copy: upcoming?.description || content.upcomingDropCopy,
           }}
         />
       </section>
