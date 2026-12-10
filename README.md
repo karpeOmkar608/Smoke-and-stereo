@@ -42,6 +42,8 @@ on conflict(user_id) do update set role=excluded.role,active=excluded.active;
 
 Deploy to a Next.js server host with Node 22 or later. Leave both checkout environment switches off while validating a new deployment. Use separate staging and production environment variables, Auth redirect URLs, keys and webhook settings. Review current [Supabase pricing and Free Plan limits](https://supabase.com/pricing) and [Supabase production checks](https://supabase.com/docs/guides/security/production-checklist).
 
+Follow the [Cloudflare product image deployment guide](docs/PRODUCT-IMAGE-CDN.md) to publish the responsive image files and verify catalogue caching on your Next.js host.
+
 Enable a scheduled Supabase database job to clean old rate-limit buckets and release expired prepaid holds that were never started at the gateway. Keep the webhook enabled for issued links. The SQL and reconciliation workflow are in the [schema guide](docs/SCHEMA.md). Back up Storage files separately from PostgreSQL.
 
 ```powershell

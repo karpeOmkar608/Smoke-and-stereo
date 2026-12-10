@@ -1,5 +1,6 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import type { Product, Variant } from '@/types/commerce';
 import { configured, serviceClient } from './supabase/server';
 import { isDemoMode } from './demo-mode';
@@ -54,13 +55,17 @@ async function fetchProducts() {
     if (data.length < 100) return products;
   }
 }
-const liveCatalogue = unstable_cache(fetchProducts, ['first-party-catalogue'], {
-  revalidate: 120,
-  tags: ['catalog'],
-});
-export const getCatalog = () => (isDemoMode() ? Promise.resolve(demoProducts) : liveCatalogue());
+// Keep one published snapshot so offset pages are refreshed together.
+const liveCatalogue = unstable_cache(
+  fetchProducts,
+  ['first-party-catalogue', process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''],
+  { revalidate: 120, tags: ['catalog'] },
+);
+export const getCatalog = cache(() =>
+  isDemoMode() ? Promise.resolve(demoProducts) : liveCatalogue(),
+);
 export const freshCatalog = () => (isDemoMode() ? Promise.resolve(demoProducts) : fetchProducts());
-export async function catalogState() {
+export const catalogState = cache(async () => {
   if (isDemoMode())
     return { products: demoProducts, message: 'Demo catalogue — fictional test products.' };
   if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -83,4 +88,4 @@ export async function catalogState() {
       message: 'The catalogue is temporarily unavailable. Please try again shortly.',
     };
   }
-}
+});

@@ -298,6 +298,7 @@ function ImageEditor({ images, change }: { images: Image[]; change: (images: Ima
   return (
     <fieldset className="studio-span">
       <legend>Product images</legend>
+      <p className="small muted">For Cloudflare-hosted photos, paste the published image URL.</p>
       {images.map((image, index) => (
         <div
           className="studio-image"

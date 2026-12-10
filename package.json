@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "node scripts/test-commerce-db.mjs",
+    "images:prepare": "node scripts/prepare-product-images.mjs",
     "types:db": "node scripts/generate-db-types.mjs"
   },
   "dependencies": {
