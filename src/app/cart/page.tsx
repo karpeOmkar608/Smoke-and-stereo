@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Minus, Plus, Asterisk } from 'lucide-react';
 import { useStore } from '@/components/store-provider';
 import { money } from '@/types/commerce';
+import { productImageProps } from '@/lib/product-images';
 export default function Cart() {
   const { lines, quantity } = useStore();
   const subtotal = lines.reduce((n, l) => n + l.price * l.quantity, 0);
@@ -31,7 +32,11 @@ export default function Cart() {
             <div>
               {lines.map((line) => (
                 <div key={line.sku} className="cart-row">
-                  {line.image ? <img src={line.image} alt={line.name} /> : <div />}
+                  {line.image ? (
+                    <img {...productImageProps(line.image, '120px')} alt={line.name} />
+                  ) : (
+                    <div />
+                  )}
                   <div>
                     <h2>{line.name}</h2>
                     <p className="small muted">{line.variant}</p>

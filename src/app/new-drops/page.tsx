@@ -6,6 +6,7 @@ import { collectionState, publishedCollections } from '@/lib/collections';
 import { getNewDrops } from '@/lib/new-drops';
 import { DropBrowser } from '@/components/drop-browser';
 import { money, productPath } from '@/types/commerce';
+import { productImageProps } from '@/lib/product-images';
 export const metadata: Metadata = {
   title: 'New Drops',
   description:
@@ -53,7 +54,11 @@ export default async function NewDropsPage() {
         <section className="drop-spotlight">
           <Link className="drop-spotlight-photo" href={productPath(latest)}>
             {latest.images[0] && (
-              <img src={latest.images[0]} alt={latest.name} fetchPriority="high" />
+              <img
+                {...productImageProps(latest.images[0], '(max-width: 760px) 100vw, 50vw')}
+                alt={latest.imageAlts?.[0] || latest.name}
+                fetchPriority="high"
+              />
             )}
           </Link>
           <div className="drop-spotlight-content">

@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { productImageProps } from '@/lib/product-images';
 
 export function ProductGallery({
   images,
@@ -65,7 +66,10 @@ export function ProductGallery({
           {images[active] ? (
             <img
               key={images[active]}
-              src={images[active]}
+              {...productImageProps(
+                images[active],
+                zoom ? '100vw' : '(max-width: 900px) 100vw, 55vw',
+              )}
               alt={alts?.[active] || `${name} — view ${active + 1}`}
               draggable={false}
               fetchPriority="high"
@@ -105,7 +109,7 @@ export function ProductGallery({
               aria-label={`Image ${index + 1}`}
               aria-pressed={active === index}
             >
-              <img src={url} alt="" loading="lazy" />
+              <img {...productImageProps(url, '80px')} alt="" loading="lazy" />
             </button>
           ))}
         </div>

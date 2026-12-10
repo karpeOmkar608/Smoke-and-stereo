@@ -85,12 +85,18 @@ const styles = [
 ] as const;
 
 export const demoStyles = styles;
+const frequencyFront =
+  'https://smoke-stereo-images.karpeomkar608.workers.dev/product-images/v1/b35c6ab37055405c3b41d8d63afd395919d4041189f47b325fa5d684750b3bd9/600.webp';
+
 export const demoProducts: Product[] = styles.map((style, index) => ({
   sku: `DEMO-${style.id.toUpperCase()}`,
   name: style.name,
   description:
     'DEMO PRODUCT — fictional sample for testing the storefront. This item is not for sale and is not from the Indian Dropshippers catalogue.',
-  images: [`/demo-products/${style.id}.svg`, `/demo-products/${style.id}-back.svg`],
+  images: [
+    style.id === 'frequency' ? frequencyFront : `/demo-products/${style.id}.svg`,
+    `/demo-products/${style.id}-back.svg`,
+  ],
   category: style.category,
   collections: [...style.collections],
   createdAt: new Date(Date.UTC(2026, 10, 20 - index)).toISOString(),

@@ -4,6 +4,7 @@ import { Minus, Plus } from 'lucide-react';
 import { useStore } from './store-provider';
 import { Modal } from './modal';
 import { money } from '@/types/commerce';
+import { productImageProps } from '@/lib/product-images';
 
 export function CartDrawer({ onClose }: { onClose: () => void }) {
   const { lines, quantity } = useStore();
@@ -41,7 +42,7 @@ export function CartDrawer({ onClose }: { onClose: () => void }) {
             {lines.map((line) => (
               <div key={line.sku} className="drawer-item">
                 {line.image ? (
-                  <img src={line.image} alt={line.name} />
+                  <img {...productImageProps(line.image, '80px')} alt={line.name} />
                 ) : (
                   <div className="drawer-image-empty" />
                 )}

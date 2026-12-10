@@ -8,6 +8,10 @@ import { useStore } from './store-provider';
 import { Modal } from './modal';
 import { ProductGallery } from './product-gallery';
 import { useRouter } from 'next/navigation';
+import { productImageProps } from '@/lib/product-images';
+
+const cardImageSizes = '(max-width: 900px) 50vw, 33vw';
+
 export function ProductCard({ product }: { product: Product }) {
   const [quick, setQuick] = useState(false);
   const { wishlist, toggleWish } = useStore();
@@ -17,7 +21,7 @@ export function ProductCard({ product }: { product: Product }) {
         <Link href={productPath(product)}>
           {product.images[0] ? (
             <img
-              src={product.images[0]}
+              {...productImageProps(product.images[0], cardImageSizes)}
               alt={product.imageAlts?.[0] || product.name}
               loading="lazy"
             />
@@ -25,7 +29,12 @@ export function ProductCard({ product }: { product: Product }) {
             <div className="image-unavailable">IMAGE UNAVAILABLE</div>
           )}
           {product.images[1] && (
-            <img className="secondary-photo" src={product.images[1]} alt="" loading="lazy" />
+            <img
+              className="secondary-photo"
+              {...productImageProps(product.images[1], cardImageSizes)}
+              alt=""
+              loading="lazy"
+            />
           )}
         </Link>
         {!product.variants.some((variant) => variant.available) && (
